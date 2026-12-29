@@ -29,9 +29,48 @@ MIIP needs 64-bit Windows and 64-bit Java.
 
 ## Install
 
-1. Both players install the same Minecraft version and the same mod loader.
-2. Download `MIIP-<loader>-<minecraft version>-0.1.0.jar` from [Releases](https://github.com/Asxeyt/MIIP/releases/latest), or open the [branch](https://github.com/Asxeyt/MIIP/branches/all) named after your Minecraft version.
-3. Put the jar in `.minecraft/mods` and start the game.
+Both players follow these steps.
+
+**1. Install a mod loader**
+
+Choose one loader and one Minecraft version together. Both of you need the same ones.
+
+- [Forge](https://files.minecraftforge.net/) (the one to use for 1.12.2)
+- [Fabric](https://fabricmc.net/use/installer/)
+- [NeoForge](https://neoforged.net/)
+
+Run the installer, choose **Install client** (or the **Client** tab on Fabric) and finish. If your launcher can install Forge or Fabric itself, you can use that instead. Start the game once with the new profile, then close it.
+
+**2. Download the right MIIP file**
+
+Open the [latest release](https://github.com/Asxeyt/MIIP/releases/latest), expand **Assets** and download the file that matches your loader and Minecraft version:
+
+| You play | Download |
+|---|---|
+| Forge 1.12.2 | `MIIP-forge-1.12.2-0.1.0.jar` |
+| Forge 1.20.1 | `MIIP-forge-1.20.1-0.1.0.jar` |
+| Fabric 1.21.1 | `MIIP-fabric-1.21.1-0.1.0.jar` |
+
+Do not open or unzip the jar, and do not download "Source code".
+
+**3. Put it in the mods folder**
+
+1. Press `Windows + R`, type `%APPDATA%\.minecraft` and press Enter.
+2. Open the `mods` folder. If there isn't one, create a folder named `mods`.
+3. Move the jar into it. Keep only one MIIP file there.
+
+If your launcher uses a different game folder, use the `mods` folder inside that one.
+
+**4. Start the game**
+
+Select the Forge, Fabric or NeoForge profile in your launcher and press Play. A **MIIP** button appears in the top right of the main menu.
+
+### If something goes wrong
+
+- **No MIIP button:** check that you started the modded profile, and that the loader and Minecraft version in the file name match yours.
+- **The game crashes at startup:** the jar is probably for another version. Also see [Known issues](#known-issues).
+- **Your friend can't join:** check that you both have the same Minecraft version, loader and mods, and that your world is open.
+- **Windows Firewall asks for permission:** allow Java on private networks.
 
 ## Play together
 

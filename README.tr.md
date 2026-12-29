@@ -11,12 +11,36 @@ Dosya adı `MIIP-<yükleyici>-<Minecraft sürümü>-<mod sürümü>.jar` biçimi
 | Fabric | 1.14.4 - 26.4.1 |
 | NeoForge | 1.20.2 - 26.4.1 |
 
-## Kullanım
-1. İkiniz de aynı Minecraft sürümünü ve yukarıdaki yükleyicilerden birini kurun.
-2. Uygun jar dosyasını `.minecraft/mods` klasörüne koyun. Başka dosya gerekmez (Fabric API dahil).
-3. Ana menüde sağ üstteki **MIIP** düğmesine basın, **Kodumu kopyala** deyip kodu arkadaşınıza gönderin.
-4. Arkadaşınız **Arkadaş ekle** ile kodu yapıştırsın; siz de isteği kabul edin.
-5. Dünyanıza girin, ESC > MIIP > **Davet et**. Arkadaşınız **Katıl**'a bassın.
+## Kurulum
+Bu adımları iki oyuncu da yapar.
+
+**1. Mod yükleyicisini kurun.** Aynı Minecraft sürümünü ve aynı yükleyiciyi seçin:
+[Forge](https://files.minecraftforge.net/) (1.12.2 için bu), [Fabric](https://fabricmc.net/use/installer/) veya
+[NeoForge](https://neoforged.net/). Kurulumda **Install client** seçin (Fabric'te **Client** sekmesi). Başlatıcınız
+Forge veya Fabric'i kendisi kurabiliyorsa onu da kullanabilirsiniz. Yeni profille oyunu bir kez açıp kapatın.
+
+**2. Doğru dosyayı indirin.** [Son sürüm](https://github.com/Asxeyt/MIIP/releases/latest) sayfasında **Assets**
+bölümünü açın. Örneğin Forge 1.12.2 için `MIIP-forge-1.12.2-0.1.0.jar`. Jar'ı açmayın, "Source code" indirmeyin.
+
+**3. mods klasörüne koyun.**
+1. `Windows + R` tuşlarına basın, `%APPDATA%\.minecraft` yazıp Enter'a basın.
+2. `mods` klasörünü açın, yoksa `mods` adında bir klasör oluşturun.
+3. Jar'ı içine taşıyın. Klasörde tek MIIP dosyası olsun. Başka dosya gerekmez (Fabric API dahil).
+
+Başlatıcınız başka bir oyun klasörü kullanıyorsa onun içindeki `mods` klasörüne koyun.
+
+**4. Oyunu açın.** Başlatıcıda Forge, Fabric veya NeoForge profilini seçin. Ana menüde sağ üstte **MIIP** düğmesi çıkar.
+
+## Birlikte oynama
+1. **MIIP** düğmesine basın, **Kodumu kopyala** deyip kodu arkadaşınıza gönderin.
+2. Arkadaşınız **Arkadaş ekle** ile kodu yapıştırsın; siz de isteği kabul edin.
+3. Dünyanıza girin, ESC > MIIP > **Davet et**. Arkadaşınız **Katıl**'a bassın.
+
+## Sorun çıkarsa
+- **MIIP düğmesi yok:** Modlu profili açtığınızdan ve dosya adındaki yükleyici ile sürümün sizinkiyle aynı olduğundan emin olun.
+- **Oyun açılışta çöküyor:** Jar büyük olasılıkla başka bir sürüm için.
+- **Arkadaşınız giremiyor:** Sürüm, yükleyici ve modlar aynı mı, dünyanız açık mı bakın.
+- **Windows Güvenlik Duvarı soruyor:** Java'ya özel ağlarda izin verin.
 
 Gereksinim: 64 bit Windows ve 64 bit Java.
 
