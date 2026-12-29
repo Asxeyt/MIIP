@@ -1,0 +1,54 @@
+plugins {
+    id 'java'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.10'
+}
+
+version = file('../../VERSION').text.trim()
+base { archivesName = 'MIIP-forge-1.12.2' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(8) } }
+
+minecraft {
+    mcVersion = '1.12.2'
+    mcpMappingChannel = 'stable'
+    mcpMappingVersion = '39'
+    username = providers.gradleProperty('mcName').getOrElse('Ahmet')
+}
+
+// Bütün sürümlerin paylaştığı çekirdek doğrudan jar'a derlenir.
+sourceSets.main {
+    java.srcDir '../../core/src/main/java'
+    resources.srcDir '../../core/src/main/resources'
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    inputs.property 'version', version
+    filesMatching('mcmod.info') { expand version: project.version }
+}
+
+configurations { macNatives { transitive = false } }
+dependencies { macNatives 'org.lwjgl.lwjgl:lwjgl-platform:2.9.4-nightly-20150209:natives-osx' }
+
+// ./gradlew runClient -Pautotest=host|join  -> dev/miip/core/AutoTest.java
+def autotest = providers.gradleProperty('autotest').orNull
+if (autotest) {
+    sourceSets.main.java.srcDirs '../../dev', 'src/dev/java'
+    def shared = file("../../build/autotest/1.12.2")
+    shared.mkdirs()
+    layout.buildDirectory = file("build-autotest-$autotest")
+    tasks.named('runClient') {
+        workingDir = file("run-$autotest").tap { it.mkdirs() }
+        def mac = System.getProperty('os.name').startsWith('Mac')
+        jvmArgs "-Dmiip.autotest=$autotest", "-Dmiip.autotest.dir=$shared", "-Dmiip.dir=$shared/$autotest", '-Dmiip.debug=true'
+        if (mac) {
+            // Temurin 8 mac'te x86_64'tür; RFG'nin arm64 LWJGL dosyaları yerine özgün olanlar gerekir.
+            def lwjgl = file("$shared/lwjgl")
+            jvmArgs "-Dmiip.native=${file('../../core/build/dev-natives/miip-mac-x86_64.dylib')}", "-Dorg.lwjgl.librarypath=$lwjgl"
+            doFirst {
+                copy {
+                    from zipTree(configurations.macNatives.singleFile)
+                    into lwjgl
+                }
+            }
+        }
+    }
+}

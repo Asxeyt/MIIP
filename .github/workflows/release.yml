@@ -1,0 +1,27 @@
+# v* etiketi gelince sürüm dallarındaki jar'ları toplayıp GitHub Release oluşturur.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Collect jars from the version branches
+        run: |
+          mkdir out
+          for b in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin | grep -E '^[0-9]+\.[0-9.]+$'); do
+            for f in $(git ls-tree --name-only "origin/$b" | grep -E -- "-${GITHUB_REF_NAME#v}\.jar$"); do git show "origin/$b:$f" > "out/$f"; done
+          done
+          want=$(python3 -c "import json;print(1+sum(bool(t[l]) for t in json.load(open('versions/modern/matrix.json')).values() for l in ('fabric','forge','neoforge')))")
+          have=$(ls out/*.jar | wc -l); echo "$have / $want jars"; test "$have" -eq "$want"
+          (cd out && sha256sum *.jar > SHA256SUMS.txt)
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "MIIP ${GITHUB_REF_NAME#v}" --notes-file dev/release-notes.md
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber

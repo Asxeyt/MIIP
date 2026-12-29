@@ -1,0 +1,11 @@
+.toolchain/
+build/
+.gradle/
+target/
+run/
+run-*/
+.DS_Store
+.idea/
+*.log
+build-autotest*/
+dist/

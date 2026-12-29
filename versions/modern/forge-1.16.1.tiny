@@ -1,0 +1,3 @@
+tiny	2	0	intermediary	named
+c	net/minecraft/class_339	net/minecraft/client/gui/components/AbstractWidget
+	m	()I	method_25364	getHeightVanilla

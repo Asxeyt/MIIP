@@ -1,0 +1,144 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+// Tek seferde tek hedef derlenir: gradle build -Pmc=1.20.1 -Ploader=forge
+plugins {
+    id 'dev.architectury.loom' version '1.17.495' apply false
+    id 'dev.architectury.loom-no-remap' version '1.17.495' apply false
+}
+
+def mc = providers.gradleProperty('mc').get()
+def loaderName = providers.gradleProperty('loader').get()
+def autotest = providers.gradleProperty('autotest').present
+def target = new JsonSlurper().parse(file('matrix.json'))[mc]
+def loaderVersion = target?.get(loaderName)
+if (!loaderVersion) throw new GradleException("$mc $loaderName desteklenmiyor")
+
+def num = { String v -> def p = (v.split(/\./) + ['0', '0'])*.toInteger(); p[0] * 10000 + p[1] * 100 + p[2] }
+def MC = num(mc)
+def obfuscated = MC < 260000
+
+if (loaderName != 'fabric') ext.set('loom.platform', loaderName)
+apply plugin: obfuscated ? 'dev.architectury.loom' : 'dev.architectury.loom-no-remap'
+
+version = file('../../VERSION').text.trim()
+base { archivesName = "MIIP-$loaderName-$mc" + (autotest ? '-autotest' : '') }
+layout.buildDirectory = file("build/$loaderName-$mc" + (autotest ? '-autotest' : ''))
+
+// Forge ve NeoForge'un ekran olayları var; Mixin yalnızca Fabric'te gerekir.
+def useMixin = loaderName == 'fabric'
+def mixinJson = 'miip.mixins.json'
+
+repositories {
+    // Forge 1.20.3'ün yayınlanmamış geliştirme bağımlılığı (bkz. dev/build-target.sh)
+    maven {
+        url = file('../../.toolchain/m2')
+        content { includeModule 'net.minecraftforge', 'bootstrap-dev' }
+    }
+    maven { url 'https://maven.minecraftforge.net/' }
+    maven { url 'https://maven.neoforged.net/releases/' }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:$mc"
+    // Forge 1.16.1 kendi getHeight()'ini ekler; Mojang'ın aynı adlı metodunu derlemede yeniden adlandır.
+    if (loaderName == 'forge' && mc == '1.16.1') mappings loom.layered { officialMojangMappings(); mappings file('forge-1.16.1.tiny') }
+    else if (obfuscated) mappings loom.officialMojangMappings()
+    if (loaderName == 'fabric') {
+        add(obfuscated ? 'modImplementation' : 'implementation', 'net.fabricmc:fabric-loader:0.20.1')
+    } else if (loaderName == 'forge') {
+        forge "net.minecraftforge:forge:$loaderVersion"
+    } else {
+        neoForge "net.neoforged:neoforge:$loaderVersion"
+    }
+}
+if (useMixin && obfuscated) loom.mixin { useLegacyMixinAp = true; defaultRefmapName = 'miip.refmap.json' }
+
+// ---- ön işleyici: //#if MC >= 12005 && FORGE ... //#else ... //#endif
+def flags = [MC: MC, FABRIC: loaderName == 'fabric', FORGE: loaderName == 'forge', NEOFORGE: loaderName == 'neoforge']
+def evalLine = { String e -> new GroovyShell(new Binding(flags)).evaluate(e) as boolean }
+def preprocess = tasks.register('preprocess') {
+    def from = [file('src')] + (autotest ? [file('dev')] : [])
+    def out = layout.buildDirectory.dir('generated')
+    from.each { inputs.dir it }
+    inputs.properties flags
+    inputs.property 'mc', mc
+    outputs.dir out
+    doLast {
+        delete out
+        from.each { root ->
+            root.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                if (!f.name.endsWith('.java')) return
+                def stack = [], res = []
+                f.eachLine('UTF-8') { line, n ->
+                    def t = line.trim()
+                    if (t.startsWith('//#if ')) { def v = evalLine(t.substring(6)); stack << [v, v]; res << '' }
+                    else if (t.startsWith('//#elif ')) { def s = stack[-1]; def v = !s[1] && evalLine(t.substring(8)); s[0] = v; s[1] |= v; res << '' }
+                    else if (t == '//#else') { stack[-1][0] = !stack[-1][1]; res << '' }
+                    else if (t == '//#endif') { stack.removeLast(); res << '' }
+                    else res << (stack.every { it[0] } ? line.replace('@MC@', mc) : '')
+                }
+                if (stack) throw new GradleException("$f: kapanmamış #if")
+                if (res.every { it.trim().isEmpty() }) return
+                def o = new File(out.get().asFile, root.toPath().relativize(f.toPath()).toString())
+                o.parentFile.mkdirs()
+                o.setText(res.join('\n') + '\n', 'UTF-8')
+            }
+        }
+    }
+}
+
+// ---- yükleyici tanım dosyaları
+def meta = tasks.register('generateMeta') {
+    def out = layout.buildDirectory.dir('meta')
+    inputs.property 'v', project.version
+    inputs.property 'k', "$mc $loaderName ${loaderVersion}"
+    outputs.dir out
+    doLast {
+        delete out
+        def d = out.get().asFile
+        def write = { p, s -> def f = new File(d, p); f.parentFile.mkdirs(); f.setText(s, 'UTF-8') }
+        def desc = 'Arkadaşlarınla sunucusuz oyna / Play with friends, no server needed'
+        if (useMixin) write(mixinJson, JsonOutput.prettyPrint(JsonOutput.toJson([
+                required: true, package: 'miip.mc.mixin', compatibilityLevel: target.java >= 17 ? 'JAVA_17' : target.java >= 16 ? 'JAVA_16' : 'JAVA_8',
+                client: ['ScreenMixin'], injectors: [defaultRequire: 1]] + (obfuscated ? [refmap: 'miip.refmap.json'] : [:]))))
+        if (loaderName == 'fabric') {
+            write('fabric.mod.json', JsonOutput.prettyPrint(JsonOutput.toJson([
+                    schemaVersion: 1, id: 'miip', version: project.version.toString(), name: 'MIIP', description: desc, license: 'MIT',
+                    environment: 'client', entrypoints: [client: ['miip.mc.MiipMod']], mixins: [mixinJson],
+                    depends: [fabricloader: '>=0.14.0', minecraft: mc, java: ">=$target.java"]])))
+        } else {
+            def neoToml = loaderName == 'neoforge' && MC >= 12005
+            def major = loaderName == 'forge' ? loaderVersion.split('-')[1].split(/\./)[0] : '1'
+            write("META-INF/${neoToml ? 'neoforge.mods' : 'mods'}.toml", """modLoader="javafml"
+loaderVersion="[$major,)"
+license="MIT"
+${loaderName == 'forge' && MC >= 12000 ? 'clientSideOnly=true\n' : ''}[[mods]]
+modId="miip"
+version="$project.version"
+displayName="MIIP"
+${loaderName == 'forge' && MC >= 11800 ? 'displayTest="IGNORE_ALL_VERSION"\n' : ''}description='''$desc'''
+[[dependencies.miip]]
+modId="minecraft"
+${neoToml ? 'type="required"' : 'mandatory=true'}
+versionRange="[$mc]"
+ordering="NONE"
+side="CLIENT"
+""")
+// 1.21.9'da biçim değişti; yanlış alanlar oyunu açılışta çökertir.
+            if (loaderName == 'forge' || MC < 12109) write('pack.mcmeta', JsonOutput.toJson([pack: [description: 'MIIP'] + (MC >= 12109 ? [min_format: 69, max_format: 999] : [pack_format: 15])]))
+        }
+    }
+}
+
+sourceSets.main {
+    java.srcDirs = ['../../core/src/main/java', preprocess] + (autotest ? ['../../dev'] : [])
+    java.exclude '*.py', '*.sh'
+    resources.srcDirs = ['../../core/src/main/resources', meta]
+}
+// Önceki derlemeden kalan dosya jar'a girmesin.
+tasks.named('processResources') { doFirst { delete destinationDir } }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = target.java as int
+    options.compilerArgs += ['-Xmaxerrs', '200']
+}
